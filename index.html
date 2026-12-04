@@ -1,151 +1,454 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Messages</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,Arial;background:#f2f2f7;height:100vh}
-.app{display:flex;width:100%;height:100vh;background:white;overflow:hidden}
-.sidebar{width:300px;background:#f7f7fa;border-right:1px solid #ddd;padding:20px;flex-shrink:0}
-h2{margin:5px 0 20px}
-.add{background:#087eff;color:white;border:0;padding:11px 15px;border-radius:12px;cursor:pointer;width:100%;font-size:15px;margin-bottom:15px}
-.contact{padding:13px;border-radius:12px;cursor:pointer;margin-bottom:5px;display:flex;align-items:center;gap:10px}
-.contact:hover,.contact.active{background:#dcecff}
-.avatar{width:38px;height:38px;border-radius:50%;background:#8e8e93;color:white;display:grid;place-items:center;font-weight:bold;flex-shrink:0}
-.chat{flex:1;display:flex;flex-direction:column;min-width:0}
-.header{padding:18px;text-align:center;border-bottom:1px solid #eee;font-weight:bold}
-.messages{flex:1;padding:20px;display:flex;flex-direction:column;gap:12px;overflow:auto}
-.bubble{padding:11px 16px;border-radius:20px;max-width:75%;overflow-wrap:anywhere}
-.received{background:#e9e9eb;align-self:flex-start}
-.sent{background:#087eff;color:white;align-self:flex-end}
-.composer{display:flex;padding:15px;gap:10px;border-top:1px solid #eee}
-input{flex:1;min-width:0;border:1px solid #ddd;border-radius:25px;padding:13px;font-size:15px;outline:none}
-.send{background:#087eff;color:white;border:0;border-radius:50%;width:44px;height:44px;cursor:pointer;font-size:20px}
-.empty{margin:auto;text-align:center;color:#888;padding:20px}
-@media(max-width:550px){.sidebar{width:125px;padding:10px}.sidebar h2{font-size:20px}.contact{padding:8px 4px;font-size:12px;gap:5px}.avatar{width:30px;height:30px}.add{font-size:12px;padding:9px 4px}}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f2f2f7;color:#171717}
+button,input{font:inherit}
+button{cursor:pointer;border:0}
+.app{max-width:1100px;height:100vh;max-height:900px;margin:25px auto;background:white;border-radius:18px;overflow:hidden;display:grid;grid-template-columns:320px 1fr;box-shadow:0 8px 35px #0001}
+.sidebar{border-right:1px solid #ddd;display:flex;flex-direction:column;min-width:0}
+.top{padding:22px;border-bottom:1px solid #eee}
+.top h1{margin:0 0 12px;font-size:27px}
+.muted{color:#888;font-size:13px}
+.panel{padding:15px;overflow-y:auto;flex:1}
+.section{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;margin:18px 5px 8px}
+.item{padding:12px;border-radius:12px;cursor:pointer;margin-bottom:4px}
+.item:hover,.item.active{background:#edf4ff}
+.item strong{display:block}
+.item small{color:#888}
+.main{display:flex;flex-direction:column;min-width:0}
+.chathead{height:75px;border-bottom:1px solid #eee;display:flex;align-items:center;padding:15px 22px;font-weight:700}
+.messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:9px}
+.bubble{max-width:75%;padding:11px 15px;border-radius:19px;background:#e9e9eb;align-self:flex-start;overflow-wrap:anywhere}
+.bubble.mine{background:#1684f8;color:white;align-self:flex-end}
+.bubble small{display:block;font-size:10px;opacity:.7;margin-top:4px}
+.composer{display:flex;gap:10px;padding:15px;border-top:1px solid #eee}
+.composer input{flex:1;min-width:0;border:1px solid #ccc;border-radius:22px;padding:12px 16px;outline:none}
+.blue{background:#1684f8;color:white;border-radius:20px;padding:11px 18px}
+.gray{background:#eee;border-radius:12px;padding:9px 12px}
+input.field{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;margin:7px 0 12px}
+.auth{max-width:420px;margin:8vh auto;background:white;padding:30px;border-radius:18px;box-shadow:0 8px 35px #0001}
+.auth h1{margin-top:0}
+.auth button{width:100%;margin-top:8px}
+.status{font-size:13px;color:#d33;min-height:20px;margin:8px 0}
+.empty{margin:auto;text-align:center;color:#888;padding:25px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.actions{display:flex;gap:6px;margin-top:7px}
+.actions button{font-size:12px;padding:7px 10px;border-radius:9px}
+@media(max-width:650px){
+.app{height:100dvh;max-height:none;margin:0;border-radius:0;grid-template-columns:115px 1fr}
+.top{padding:12px}.top h1{font-size:19px}
+.panel{padding:7px}.item{padding:9px 5px;font-size:12px}
+.item small{font-size:10px}.section{font-size:9px}
+.chathead{padding:12px;height:62px}
+.messages{padding:12px}.composer{padding:9px}
+.bubble{max-width:90%}
+}
 </style>
 </head>
 <body>
-<div class="app">
- <aside class="sidebar">
-  <h2>Messages</h2>
-  <button class="add" id="addFriend">＋ Add Friend</button>
-  <div id="contacts"></div>
- </aside>
 
- <main class="chat">
-  <div class="header" id="chatHeader">Select a friend</div>
-  <div class="messages" id="messages">
-   <div class="empty">Add a friend to start a conversation!</div>
-  </div>
-  <form class="composer" id="composer">
-   <input id="message" placeholder="iMessage..." autocomplete="off" disabled>
-   <button class="send" id="send" disabled>↑</button>
-  </form>
- </main>
-</div>
+<div id="root"></div>
 
 <script>
-const contactsEl=document.getElementById("contacts");
-const messagesEl=document.getElementById("messages");
-const header=document.getElementById("chatHeader");
-const input=document.getElementById("message");
-const send=document.getElementById("send");
+const SUPABASE_URL = "https://vtvhvkurnuzdjwitywyz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_TrMM3cqg050zM2MKvXb1bg_pNkt7Zaf";
 
-let friends=JSON.parse(localStorage.getItem("friends")||"[]");
-let chats=JSON.parse(localStorage.getItem("chats")||"{}");
-let current=null;
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const root = document.getElementById("root");
 
-function save(){
- localStorage.setItem("friends",JSON.stringify(friends));
- localStorage.setItem("chats",JSON.stringify(chats));
+let currentUser = null;
+let profile = null;
+let friends = [];
+let incoming = [];
+let activeFriend = null;
+let messageSubscription = null;
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
-function renderContacts(){
- contactsEl.replaceChildren();
- friends.forEach(name=>{
-  const item=document.createElement("div");
-  item.className="contact"+(current===name?" active":"");
-  const avatar=document.createElement("div");
-  avatar.className="avatar";
-  avatar.textContent=name[0].toUpperCase();
-  const label=document.createElement("span");
-  label.textContent=name;
-  item.append(avatar,label);
-  item.onclick=()=>openChat(name);
-  contactsEl.append(item);
- });
+function showStatus(id, message) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = message;
 }
 
-function openChat(name){
- current=name;
- header.textContent=name;
- input.disabled=false;
- send.disabled=false;
- input.focus();
- renderContacts();
- renderMessages();
+function showAuth(message = "") {
+  root.innerHTML = `
+    <div class="auth">
+      <h1>Messages</h1>
+      <p class="muted">Your own private messaging app.</p>
+      <div class="status" id="authStatus">${escapeHTML(message)}</div>
+      <h3>Create an account</h3>
+      <input class="field" id="newUsername" placeholder="Choose a username">
+      <input class="field" id="newDisplay" placeholder="Display name (optional)">
+      <input class="field" id="newEmail" type="email" placeholder="Email">
+      <input class="field" id="newPassword" type="password" placeholder="Password (at least 6 characters)">
+      <button class="blue" onclick="signUp()">Create account</button>
+      <hr style="border:0;border-top:1px solid #eee;margin:25px 0">
+      <h3>Already have an account?</h3>
+      <input class="field" id="loginEmail" type="email" placeholder="Email">
+      <input class="field" id="loginPassword" type="password" placeholder="Password">
+      <button class="blue" onclick="signIn()">Log in</button>
+    </div>`;
 }
 
-function renderMessages(){
- messagesEl.replaceChildren();
- const history=chats[current]||[];
- if(history.length===0){
-  const empty=document.createElement("div");
-  empty.className="empty";
-  empty.textContent="No messages yet. Say hello!";
-  messagesEl.append(empty);
- }
- history.forEach(msg=>{
-  const bubble=document.createElement("div");
-  bubble.className="bubble "+msg.type;
-  bubble.textContent=msg.text;
-  messagesEl.append(bubble);
- });
- messagesEl.scrollTop=messagesEl.scrollHeight;
+async function signUp() {
+  const username = document.getElementById("newUsername").value.trim().toLowerCase();
+  const displayName = document.getElementById("newDisplay").value.trim() || username;
+  const email = document.getElementById("newEmail").value.trim();
+  const password = document.getElementById("newPassword").value;
+
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    return showStatus("authStatus", "Username must be 3–20 letters, numbers, or underscores.");
+  }
+  if (!email || password.length < 6) {
+    return showStatus("authStatus", "Enter an email and a password of at least 6 characters.");
+  }
+
+  const { error } = await db.auth.signUp({
+    email,
+    password,
+    options: { data: { username, display_name: displayName } }
+  });
+
+  if (error) return showStatus("authStatus", error.message);
+
+  showStatus("authStatus", "Account created! If asked, check your email to confirm your account, then log in.");
 }
 
-document.getElementById("addFriend").onclick=()=>{
- const name=prompt("Enter your friend's name:");
- if(!name||!name.trim())return;
- const clean=name.trim();
- if(friends.some(f=>f.toLowerCase()===clean.toLowerCase())){
-  alert("That friend is already on your list!");
-  return;
- }
- friends.push(clean);
- chats[clean]=[];
- save();
- renderContacts();
- openChat(clean);
-};
+async function signIn() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value;
 
-document.getElementById("composer").onsubmit=e=>{
- e.preventDefault();
- const value=input.value.trim();
- if(!value||!current)return;
- if(!chats[current])chats[current]=[];
- chats[current].push({text:value,type:"sent"});
- input.value="";
- save();
- renderMessages();
-};
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  if (error) return showStatus("authStatus", error.message);
 
-renderContacts();
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  await startApp();
+}
 
-<script>
-const SUPABASE_URL = "https://vtvhv...supabase.co";
-const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+async function signOut() {
+  if (messageSubscription) await db.removeChannel(messageSubscription);
+  await db.auth.signOut();
+  currentUser = null;
+  profile = null;
+  friends = [];
+  incoming = [];
+  activeFriend = null;
+  showAuth();
+}
 
-const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+async function startApp() {
+  const { data: { user }, error: userError } = await db.auth.getUser();
+  if (userError || !user) return showAuth();
+
+  currentUser = user;
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("*")
+    .eq("id", currentUser.id)
+    .single();
+
+  if (error || !data) {
+    return showAuth("Could not load your profile. Try logging out and back in.");
+  }
+
+  profile = data;
+  await refreshLists();
+  renderApp();
+  subscribeToMessages();
+}
+
+async function refreshLists() {
+  const { data: requests } = await db
+    .from("friend_requests")
+    .select("*")
+    .eq("status", "accepted");
+
+  friends = [];
+
+  for (const request of requests || []) {
+    const friendId = request.requester_id === currentUser.id
+      ? request.addressee_id : request.requester_id;
+
+    const { data: friend } = await db
+      .from("profiles")
+      .select("*")
+      .eq("id", friendId)
+      .single();
+
+    if (friend) friends.push(friend);
+  }
+
+  const { data: pending } = await db
+    .from("friend_requests")
+    .select("*")
+    .eq("addressee_id", currentUser.id)
+    .eq("status", "pending");
+
+  incoming = [];
+
+  for (const request of pending || []) {
+    const { data: sender } = await db
+      .from("profiles")
+      .select("*")
+      .eq("id", request.requester_id)
+      .single();
+
+    if (sender) incoming.push({ ...request, sender });
+  }
+}
+
+function renderApp() {
+  root.innerHTML = `
+    <div class="app">
+      <aside class="sidebar">
+        <div class="top">
+          <div class="row">
+            <h1>Messages</h1>
+            <button class="gray" onclick="signOut()">Exit</button>
+          </div>
+          <div class="muted">@${escapeHTML(profile.username)}</div>
+        </div>
+        <div class="panel">
+          <div class="section">Find friends</div>
+          <input class="field" id="searchName" placeholder="Search username">
+          <button class="blue" style="width:100%" onclick="searchUsers()">Search</button>
+          <div id="searchResults"></div>
+
+          <div class="section">Friend requests (${incoming.length})</div>
+          <div id="requestsList">
+            ${incoming.length ? incoming.map(r => `
+              <div class="item">
+                <strong>${escapeHTML(r.sender.display_name)}</strong>
+                <small>@${escapeHTML(r.sender.username)}</small>
+                <div class="actions">
+                  <button class="blue" onclick="acceptRequest('${r.id}')">Accept</button>
+                  <button class="gray" onclick="rejectRequest('${r.id}')">Decline</button>
+                </div>
+              </div>`).join("") : '<div class="muted">No new requests</div>'}
+          </div>
+
+          <div class="section">Chats (${friends.length})</div>
+          ${friends.length ? friends.map(f => `
+            <div class="item ${activeFriend?.id === f.id ? "active" : ""}"
+              onclick="openChat('${f.id}')">
+              <strong>${escapeHTML(f.display_name)}</strong>
+              <small>@${escapeHTML(f.username)}</small>
+            </div>`).join("") : '<div class="muted">Add a friend to start chatting.</div>'}
+        </div>
+      </aside>
+
+      <main class="main">
+        <div class="chathead" id="chatTitle">
+          ${activeFriend ? escapeHTML(activeFriend.display_name) : "Select a conversation"}
+        </div>
+        <div class="messages" id="messages">
+          <div class="empty">Choose a friend to start messaging.</div>
+        </div>
+        <form class="composer" id="messageForm">
+          <input id="messageInput" placeholder="iMessage" autocomplete="off" disabled>
+          <button class="blue" id="sendButton" disabled>Send</button>
+        </form>
+      </main>
+    </div>`;
+
+  document.getElementById("messageForm").addEventListener("submit", sendMessage);
+
+  if (activeFriend) {
+    document.getElementById("messageInput").disabled = false;
+    document.getElementById("sendButton").disabled = false;
+    loadMessages();
+  }
+}
+
+async function searchUsers() {
+  const username = document.getElementById("searchName").value.trim().toLowerCase();
+  const results = document.getElementById("searchResults");
+  results.innerHTML = '<div class="muted">Searching...</div>';
+
+  if (!username) {
+    results.innerHTML = "";
+    return;
+  }
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("*")
+    .ilike("username", `%${username}%`)
+    .limit(10);
+
+  if (error) {
+    results.textContent = error.message;
+    return;
+  }
+
+  const found = (data || []).filter(p => p.id !== currentUser.id);
+
+  if (!found.length) {
+    results.innerHTML = '<div class="muted">No users found.</div>';
+    return;
+  }
+
+  results.innerHTML = found.map(p => `
+    <div class="item">
+      <strong>${escapeHTML(p.display_name)}</strong>
+      <small>@${escapeHTML(p.username)}</small>
+      <div class="actions">
+        <button class="blue" onclick="sendRequest('${p.id}')">Add friend</button>
+      </div>
+    </div>`).join("");
+}
+
+async function sendRequest(friendId) {
+  const { error } = await db.from("friend_requests").insert({
+    requester_id: currentUser.id,
+    addressee_id: friendId,
+    status: "pending"
+  });
+
+  if (error) {
+    alert(error.code === "23505"
+      ? "You already sent a request to this person, or a request already exists."
+      : error.message);
+  } else {
+    alert("Friend request sent!");
+  }
+}
+
+async function acceptRequest(requestId) {
+  const { error } = await db
+    .from("friend_requests")
+    .update({ status: "accepted" })
+    .eq("id", requestId);
+
+  if (error) return alert(error.message);
+
+  await refreshLists();
+  renderApp();
+}
+
+async function rejectRequest(requestId) {
+  const { error } = await db
+    .from("friend_requests")
+    .update({ status: "rejected" })
+    .eq("id", requestId);
+
+  if (error) return alert(error.message);
+
+  await refreshLists();
+  renderApp();
+}
+
+async function openChat(friendId) {
+  activeFriend = friends.find(f => f.id === friendId);
+  renderApp();
+}
+
+async function loadMessages() {
+  if (!activeFriend) return;
+
+  const chat = document.getElementById("messages");
+  if (!chat) return;
+
+  chat.innerHTML = '<div class="empty">Loading messages...</div>';
+
+  const friendId = activeFriend.id;
+
+  const [sent, received] = await Promise.all([
+    db.from("messages").select("*")
+      .eq("sender_id", currentUser.id)
+      .eq("recipient_id", friendId),
+    db.from("messages").select("*")
+      .eq("sender_id", friendId)
+      .eq("recipient_id", currentUser.id)
+  ]);
+
+  if (sent.error || received.error) {
+    chat.textContent = sent.error?.message || received.error?.message;
+    return;
+  }
+
+  const all = [...(sent.data || []), ...(received.data || [])]
+    .sort((a,b) => new Date(a.created_at) - new Date(b.created_at));
+
+  chat.innerHTML = all.length ? all.map(m => `
+    <div class="bubble ${m.sender_id === currentUser.id ? "mine" : ""}">
+      ${escapeHTML(m.content)}
+      <small>${new Date(m.created_at).toLocaleString()}</small>
+    </div>`).join("") : '<div class="empty">No messages yet. Say hello!</div>';
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage(event) {
+  event.preventDefault();
+
+  if (!activeFriend) return;
+
+  const input = document.getElementById("messageInput");
+  const content = input.value.trim();
+
+  if (!content) return;
+  if (content.length > 5000) return alert("Messages must be 5,000 characters or less.");
+
+  input.value = "";
+
+  const { error } = await db.from("messages").insert({
+    sender_id: currentUser.id,
+    recipient_id: activeFriend.id,
+    content
+  });
+
+  if (error) {
+    input.value = content;
+    return alert(error.message);
+  }
+
+  await loadMessages();
+}
+
+function subscribeToMessages() {
+  if (messageSubscription) db.removeChannel(messageSubscription);
+
+  messageSubscription = db
+    .channel("messages-" + currentUser.id)
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "messages"
+    }, payload => {
+      const message = payload.new;
+
+      if (!activeFriend) return;
+
+      const belongsToChat =
+        (message.sender_id === currentUser.id && message.recipient_id === activeFriend.id) ||
+        (message.sender_id === activeFriend.id && message.recipient_id === currentUser.id);
+
+      if (belongsToChat) loadMessages();
+    })
+    .subscribe();
+}
+
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_IN" && session?.user && !currentUser) {
+    setTimeout(startApp, 0);
+  }
+});
+
+showAuth();
+db.auth.getSession().then(({ data }) => {
+  if (data.session) startApp();
+});
 </script>
 </body>
 </html>
